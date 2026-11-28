@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ ($title ?? 'Admin') }} · {{ config('site.name') }} admin</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/cebunow_favicon.png" type="image/png">
     <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family=fraunces:500,600|inter:400,500,600,700&display=swap">
     @vite(['resources/css/admin.css', 'resources/js/app.js'])

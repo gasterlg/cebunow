@@ -26,7 +26,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="{{ url($ogImage) }}">
     <meta name="theme-color" content="#0B2530">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/cebunow_favicon.png" type="image/png">
     <script>document.documentElement.classList.add('js')</script>
     {{-- Fraunces (display) + Inter (body) from Bunny Fonts, a privacy-friendly mirror of Google Fonts. Swap the host to taste. --}}
     <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
