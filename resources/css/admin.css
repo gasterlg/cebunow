@@ -1,0 +1,40 @@
+/*
+ * Admin stylesheet — hand-built, no admin package, no Flux.
+ * Same design tokens as the public site (tokens.css): ink sidebar, sand canvas, Fraunces headings, mango actions.
+ */
+@import 'tailwindcss' source(none);
+@import './tokens.css';
+
+@source '../views/layouts/admin.blade.php';
+@source '../views/livewire/admin';
+@source '../views/admin';
+@source '../views/components/admin';
+@source '../views/layouts/auth/simple.blade.php';
+@source '../views/pages/auth';
+
+/* Existing admin markup uses Tailwind's slate/sky/orange utilities: map them onto the brand palette. */
+@theme {
+    --color-slate-50: var(--sand);
+    --color-slate-100: var(--sand-deep);
+    --color-slate-200: var(--line);
+    --color-slate-300: var(--line-input);
+    --color-slate-400: var(--fog);
+    --color-slate-500: var(--muted);
+    --color-slate-600: var(--muted);
+    --color-slate-700: var(--ink-soft);
+    --color-slate-800: var(--ink);
+    --color-slate-900: var(--ink);
+    --color-sky-50: var(--sea-wash);
+    --color-sky-100: var(--sea-tint);
+    --color-sky-200: var(--ice);
+    --color-sky-300: var(--sea-light);
+    --color-sky-600: var(--sea);
+    --color-sky-700: var(--sea);
+    --color-sky-800: var(--sea-dark);
+    --color-sky-900: var(--ink);
+    --color-orange-600: var(--mango);
+    --color-orange-700: var(--mango-text);
+    --font-heading: var(--font-display);
+}
+
+@import './admin-components.css' layer(components);

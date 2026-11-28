@@ -1,0 +1,112 @@
+@props(['title' => null, 'description' => null, 'image' => null, 'noindex' => false, 'canonical' => null, 'type' => 'website'])
+@php
+    $siteName = config('site.name');
+    $fullTitle = $title ? $title.' · '.$siteName : $siteName.': '.config('site.tagline');
+    $desc = $description ?: config('site.tagline');
+    $canon = $canonical ?: url(request()->getPathInfo()); // built from APP_URL in non-local envs; query strings dropped
+    $ogImage = $image ?: route('og.default', [], false);
+    $nav = [
+        'What’s On' => ['whats-on*', url('/whats-on')], 'Eat & Drink' => ['eat-drink*', url('/eat-drink')],
+        'Neighbourhoods' => ['neighbourhoods*', url('/neighbourhoods')], 'Day Trips' => ['day-trips*', url('/day-trips')],
+        'Live Here' => ['live*', url('/live')], 'People' => ['people*', url('/people')], 'Directory' => ['directory*', url('/directory')],
+    ];
+    $footerPages = \App\Models\Page::visible()->where('in_footer', true)->orderBy('sort_order')->get(['title', 'slug']);
+@endphp
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $fullTitle }}</title>
+    <meta name="description" content="{{ \Illuminate\Support\Str::limit(strip_tags($desc), 300) }}">
+    <link rel="canonical" href="{{ $canon }}">
+    @if ($noindex)<meta name="robots" content="noindex, follow">@endif
+    <meta property="og:site_name" content="{{ $siteName }}">
+    <meta property="og:type" content="{{ $type }}">
+    <meta property="og:title" content="{{ $title ?: $siteName }}">
+    <meta property="og:description" content="{{ \Illuminate\Support\Str::limit(strip_tags($desc), 200) }}">
+    <meta property="og:url" content="{{ $canon }}">
+    <meta property="og:image" content="{{ url($ogImage) }}">
+    @unless ($image)<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{{ $siteName }}: {{ config('site.tagline') }}">@endunless
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ url($ogImage) }}">
+    <meta name="theme-color" content="#0c4a67">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    {!! \App\Support\JsonLd::script(\App\Support\JsonLd::site()) !!}
+    @stack('jsonld')
+    @vite(['resources/css/site.css'])
+</head>
+<body class="min-h-screen bg-white font-sans text-slate-800 antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
+
+@auth
+    <div class="bg-slate-900 px-4 py-1 text-center text-xs text-slate-200">
+        Staff view — unpublished content is visible to you only.
+        <a href="{{ route('admin.dashboard') }}" class="underline">Open admin</a>
+    </div>
+@endauth
+
+<header class="sticky top-0 z-40 border-b border-sea-100 bg-white/95 backdrop-blur">
+    <div class="container-site flex items-center gap-2 py-3 sm:gap-3">
+        <a href="{{ route('home') }}" class="min-w-0 truncate font-display text-lg font-bold tracking-tight text-sea-800 sm:text-xl">{{ $siteName }}</a>
+
+        <nav class="ml-4 hidden items-center gap-1 text-sm lg:flex" aria-label="Main">
+            @foreach ($nav as $label => [$pattern, $href])
+                <a href="{{ $href }}" @class(['rounded px-2 py-1.5 font-medium hover:bg-sea-50 hover:text-sea-800', 'bg-sea-50 text-sea-800' => request()->is($pattern), 'text-slate-700' => ! request()->is($pattern)])>{{ $label }}</a>
+            @endforeach
+        </nav>
+
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+            <form action="{{ route('search') }}" method="get" role="search" class="hidden md:block">
+                <input type="search" name="q" placeholder="Search" aria-label="Search" class="s-input w-36 py-1.5" value="{{ request('q') }}">
+            </form>
+            <a href="{{ route('newsletter.index') }}" class="s-btn whitespace-nowrap px-3 py-1.5"><span class="hidden sm:inline">Get the Thursday email</span><span class="sm:hidden">Newsletter</span></a>
+            <details class="relative lg:hidden">
+                <summary class="s-btn-ghost flex h-9 w-10 cursor-pointer list-none items-center justify-center px-0" aria-label="Menu"><span aria-hidden="true">☰</span></summary>
+                <div class="absolute right-0 z-50 mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-lg border border-sea-100 bg-white p-2 shadow-lg">
+                    @foreach ($nav as $label => [$pattern, $href])
+                        <a href="{{ $href }}" class="block rounded px-3 py-2 text-sm font-medium hover:bg-sea-50">{{ $label }}</a>
+                    @endforeach
+                    <form action="{{ route('search') }}" method="get" class="p-2"><input type="search" name="q" placeholder="Search" aria-label="Search" class="s-input"></form>
+                </div>
+            </details>
+        </div>
+    </div>
+    <div class="border-t border-sea-50 bg-sea-50/60">
+        <p class="container-site py-1 text-xs text-sea-800">{{ \App\Support\Manila::weekLabel() }} · Updated Thursday</p>
+    </div>
+</header>
+
+<main id="main">{{ $slot }}</main>
+
+<footer class="mt-16 bg-sea-900 text-sea-100">
+    <div class="container-site grid gap-8 py-10 text-sm sm:grid-cols-3">
+        <div>
+            <p class="font-display text-xl font-bold text-white">{{ $siteName }}</p>
+            <p class="mt-2 text-sea-200">{{ config('site.tagline') }}</p>
+            <p class="mt-4 text-xs text-sea-200">An independent publication by {{ config('site.entity') }}.</p>
+        </div>
+        <div>
+            <p class="mb-2 font-semibold text-white">The site</p>
+            <ul class="space-y-1">
+                @foreach ($footerPages as $p)<li><a class="hover:underline" href="{{ url('/'.$p->slug) }}">{{ $p->title }}</a></li>@endforeach
+                <li><a class="hover:underline" href="{{ route('events.index') }}">Events calendar</a></li>
+                <li><a class="hover:underline" href="{{ route('events.submit') }}">Submit an event</a></li>
+                <li><a class="hover:underline" href="{{ route('first-time') }}">First time in Cebu</a></li>
+                <li><a class="hover:underline" href="{{ route('lists.index') }}">Rankings & lists</a></li>
+            </ul>
+        </div>
+        <div>
+            <p class="mb-2 font-semibold text-white">Follow</p>
+            <ul class="space-y-1">
+                <li><a class="hover:underline" href="{{ route('newsletter.index') }}">Newsletters</a></li>
+                @if (config('site.analytics.script') || config('site.ads.enabled'))<li><button type="button" class="hover:underline" onclick="window.reopenConsent && window.reopenConsent()">Cookie settings</button></li>@endif
+                @if (config('site.whatsapp_channel_url'))<li><a class="hover:underline" rel="noopener" href="{{ config('site.whatsapp_channel_url') }}">WhatsApp channel</a></li>@endif
+                @if (config('site.linkedin_url'))<li><a class="hover:underline" rel="noopener" href="{{ config('site.linkedin_url') }}">LinkedIn</a></li>@endif
+            </ul>
+        </div>
+    </div>
+</footer>
+<x-site.consent />
+</body>
+</html>

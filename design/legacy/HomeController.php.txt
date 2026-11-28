@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Http\Controllers\Site;
+
+use App\Enums\ChecklistTrack;
+use App\Enums\PickSetType;
+use App\Enums\Section;
+use App\Http\Controllers\Controller;
+use App\Models\Area;
+use App\Models\Article;
+use App\Models\Checklist;
+use App\Models\Development;
+use App\Models\Event;
+use App\Models\Interview;
+use App\Models\PickSet;
+use App\Models\RankingList;
+use App\Models\Venue;
+use App\Support\EventCalendar;
+use App\Support\Manila;
+
+class HomeController extends Controller
+{
+    public function __invoke()
+    {
+        $now = Manila::now();
+
+        $week = PickSet::currentFor(PickSetType::Week);
+        $weekend = PickSet::currentFor(PickSetType::Weekend);
+        $week?->load('items.item');
+        $weekend?->load('items.item');
+
+        $spotlight = Interview::visible()->with(['person', 'organization', 'portrait'])
+            ->orderByDesc('is_featured')->latest('published_at')->take(4)->get();
+
+        $openings = Venue::visible()->where('is_new_opening', true)->latest('published_at')->take(4)->get()
+            ->concat(Article::visible()->where('is_new_opening', true)->latest('published_at')->take(4)->get())
+            ->sortByDesc('published_at')->take(4);
+
+        $brief = Interview::visible()->where('business_brief', true)->with('person')->latest('published_at')->take(3)->get()
+            ->concat(Article::visible()->where('business_brief', true)->latest('published_at')->take(3)->get())
+            ->sortByDesc('published_at')->take(3);
+
+        return view('site.home', [
+            'week' => $week,
+            'weekend' => $weekend,
+            'today' => EventCalendar::between($now, $now->addDay())->take(8),
+            'markets' => Event::visible()->where('category', 'market')->whereNotNull('recurrence')->orderBy('title')->take(6)->get(),
+            'openings' => $openings,
+            'spotlight' => $spotlight->first(),
+            'recentInterviews' => $spotlight->skip(1),
+            'checklists' => Checklist::with('steps.article')->get()->keyBy(fn ($c) => $c->track->value),
+            'areas' => Area::visible()->where('featured_on_home', true)->orderBy('sort_order')->take(8)->get(),
+            'lists' => RankingList::visible()->latest('published_at')->take(3)->get(),
+            'guides' => Article::visible()->where('is_pinned', true)
+                ->whereIn('section', [Section::Living->value, Section::MoneyWork->value, Section::Property->value])
+                ->latest('published_at')->take(5)->get(),
+            'brief' => $brief,
+            'tracks' => ChecklistTrack::cases(),
+            'trips' => Article::visible()->where('section', Section::DayTrips->value)->whereNotNull('verdict')->with('hero')->latest('published_at')->take(4)->get(),
+            'developments' => Development::visible()->with(['developer', 'area', 'hero'])->latest('published_at')->take(6)->get(),
+            'businessEvents' => EventCalendar::between($now, $now->addDays(45), ['audience' => 'business'])->take(3),
+        ]);
+    }
+}

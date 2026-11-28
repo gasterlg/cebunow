@@ -1,0 +1,180 @@
+<x-site-layout :description="config('site.tagline').' What’s on this week, where to go, how to live — and the people building Cebu.'">
+
+{{-- INTRO (the page's single h1) --}}
+<div class="container-site pt-6">
+    <h1 class="font-display text-2xl font-bold leading-tight text-sea-900 sm:text-3xl">{{ config('site.tagline') }}</h1>
+    <p class="mt-1 text-sm text-slate-600 sm:text-base">What’s on this week, where to go, how to live — and the people building Cebu.</p>
+</div>
+
+{{-- 2+3: HERO --}}
+<section class="container-site grid gap-6 pb-6 pt-5 lg:grid-cols-3">
+    <div class="lg:col-span-2">
+        <h2 class="s-h2">This week in Cebu: 5 picks</h2>
+        @if ($week)
+            @include('site.partials.picks', ['set' => $week])
+        @else
+            <p class="rounded-lg border border-dashed border-slate-300 p-6 text-slate-500">This week’s picks are coming Thursday morning.</p>
+        @endif
+    </div>
+    <aside>
+        <h2 class="s-h2">Today &amp; tomorrow</h2>
+        <ul class="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white px-3">
+            @forelse ($today as $o)@include('site.partials.event-row', ['o' => $o])@empty<li class="py-4 text-sm text-slate-500">Nothing listed yet.</li>@endforelse
+        </ul>
+        <a href="{{ route('events.index') }}" class="mt-2 inline-block text-sm font-medium text-sea-700 hover:underline">Full calendar →</a>
+    </aside>
+</section>
+
+{{-- 4: NEWSLETTER STRIP (no ads above this) --}}
+<section class="container-site my-4">
+    <x-site.newsletter :lists="['this-week']" headline="Every Thursday: the 5 best things to do in Cebu this weekend. Free." sub="3-minute read. Plus new openings, one interview and one practical tip." />
+    @if (config('site.whatsapp_channel_url'))<p class="mt-2 text-sm"><a class="font-medium text-sea-700 hover:underline" rel="noopener" href="{{ config('site.whatsapp_channel_url') }}">Prefer WhatsApp? Join the channel →</a></p>@endif
+</section>
+
+{{-- 5 + 6 --}}
+<section class="container-site grid gap-8 py-8 lg:grid-cols-2">
+    <div>
+        <h2 class="s-h2">This weekend</h2>
+        @if ($weekend)
+            @php $wItems = $weekend->items->filter(fn ($i) => $i->item); @endphp
+            <div class="grid gap-3 sm:grid-cols-2">@foreach ($wItems as $i)<x-site.card :item="$i->item" :why="$i->why_go" :compact="true" />@endforeach</div>
+        @else<p class="text-slate-500">Weekend picks land on Thursday.</p>@endif
+        @if ($markets->isNotEmpty())
+            <h3 class="mb-1 mt-5 text-sm font-semibold uppercase tracking-wide text-slate-500">Recurring markets</h3>
+            <ul class="space-y-1 text-sm">@foreach ($markets as $m)<li><a class="font-medium text-sea-800 hover:underline" href="{{ $m->url() }}">{{ $m->title }}</a> <span class="text-slate-500">· {{ \App\Support\EventCalendar::recurrenceLabel($m->recurrence) }} · {{ $m->whereLabel() }}</span></li>@endforeach</ul>
+        @endif
+    </div>
+    <div>
+        <h2 class="s-h2">New &amp; noteworthy</h2>
+        <div class="grid gap-3 sm:grid-cols-2">@forelse ($openings as $o)<x-site.card :item="$o" :compact="true" />@empty<p class="text-slate-500">New openings are added weekly.</p>@endforelse</div>
+    </div>
+</section>
+
+<x-site.ad name="home-1" :after-block="6" />
+
+{{-- 7: BUILDERS OF CEBU --}}
+@if ($spotlight)
+<section class="bg-sea-900 py-10 text-white">
+    <div class="container-site">
+        <h2 class="mb-4 font-display text-2xl font-bold">Builders of Cebu</h2>
+        <div class="grid gap-6 md:grid-cols-3">
+            <div class="md:col-span-2">
+                <div class="flex flex-col gap-4 sm:flex-row">
+                    @if ($spotlight->portrait)<x-site.img :media="$spotlight->portrait" sizes="192px" class="h-56 w-full rounded-lg object-cover sm:w-48" />@endif
+                    <div>
+                        @if ($spotlight->pull_quote)<blockquote class="font-display text-xl leading-snug sm:text-2xl">“{{ $spotlight->pull_quote }}”</blockquote>@endif
+                        <p class="mt-3 font-semibold">{{ $spotlight->person->name }}</p>
+                        <p class="text-sm text-sea-200">{{ collect([$spotlight->person->role, $spotlight->organization?->name])->filter()->implode(', ') }}</p>
+                        <a href="{{ $spotlight->url() }}" class="s-btn mt-4">Read the interview →</a>
+                    </div>
+                </div>
+            </div>
+            <ul class="space-y-3 text-sm">
+                @foreach ($recentInterviews as $i)
+                    <li><a href="{{ $i->url() }}" class="block rounded-lg bg-white/10 p-3 hover:bg-white/20"><span class="font-semibold">{{ $i->person->name }}</span><br><span class="text-sea-100">{{ $i->title }}</span></a></li>
+                @endforeach
+                <li><a href="{{ route('people.index') }}" class="font-medium underline">All interviews →</a></li>
+            </ul>
+        </div>
+    </div>
+</section>
+@endif
+
+{{-- 8 + 9: FIRST WEEK / NEIGHBOURHOODS --}}
+<section class="container-site grid gap-8 py-10 lg:grid-cols-2">
+    <div>
+        <h2 class="s-h2">Start here: your first week in Cebu</h2>
+        <div class="rounded-lg border border-slate-200">
+            @foreach ($tracks as $t)
+                @php $cl = $checklists[$t->value] ?? null; @endphp
+                <details class="border-b border-slate-200 last:border-0" @if ($loop->first) open @endif>
+                    <summary class="cursor-pointer px-4 py-3 font-semibold text-sea-800">{{ $t === \App\Enums\ChecklistTrack::Visiting ? 'Visiting' : 'Moving here' }}</summary>
+                    <ol class="space-y-2 px-4 pb-4 text-sm">
+                        @forelse ($cl?->steps ?? [] as $s)
+                            <li class="flex gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-mango-100 text-xs font-bold text-mango-700">{{ $s->step_no }}</span>
+                                <span>@if ($s->article)<a class="font-medium text-sea-800 hover:underline" href="{{ $s->article->url() }}">{{ $s->label }}</a>@else{{ $s->label }}@endif</span></li>
+                        @empty<li class="text-slate-500">Coming soon.</li>@endforelse
+                    </ol>
+                </details>
+            @endforeach
+        </div>
+        <a href="{{ route('first-time') }}" class="mt-2 inline-block text-sm font-medium text-sea-700 hover:underline">The full first-week guide →</a>
+    </div>
+    <div>
+        <h2 class="s-h2">Neighbourhoods</h2>
+        <div class="grid grid-cols-2 gap-3">
+            @forelse ($areas as $a)
+                <a href="{{ $a->url() }}" class="rounded-lg border border-slate-200 p-3 hover:border-sea-500 hover:bg-sea-50">
+                    <span class="block font-semibold text-sea-900">{{ $a->name }}</span>
+                    <span class="block text-xs text-slate-600">{{ $a->one_liner }}</span>
+                    @if ($a->best_for)<span class="mt-1 block text-xs text-sea-700">Best for: {{ collect($a->best_for)->take(2)->implode(', ') }}</span>@endif
+                </a>
+            @empty<p class="col-span-2 text-slate-500">Neighbourhood guides are coming.</p>@endforelse
+        </div>
+    </div>
+</section>
+
+{{-- 10 + 13 --}}
+<section class="container-site grid gap-8 pb-10 lg:grid-cols-2">
+    <div>
+        <h2 class="s-h2">Eat &amp; Drink: the lists</h2>
+        <ul class="space-y-2">
+            @forelse ($lists as $l)
+                <li class="rounded-lg border border-slate-200 p-3"><a href="{{ $l->url() }}" class="font-semibold text-sea-900 hover:underline">{{ $l->title }}</a>
+                    <p class="text-xs text-slate-500">{{ $l->method->label() }} · <a class="underline" href="{{ url('/how-we-rank') }}">How we rank</a></p></li>
+            @empty<li class="text-slate-500">Ranked lists are coming.</li>@endforelse
+        </ul>
+    </div>
+    <div>
+        <h2 class="s-h2">Live here: practical guides</h2>
+        <ul class="space-y-2">
+            @forelse ($guides as $g)<li class="rounded-lg border border-slate-200 p-3"><a href="{{ $g->url() }}" class="font-semibold text-sea-900 hover:underline">{{ $g->title }}</a>
+                @if ($g->legal_disclaimer->value !== 'none')<span class="s-chip ml-1">legal notice</span>@endif</li>
+            @empty<li class="text-slate-500">Guides on cost of living, renting, healthcare and visas are coming.</li>@endforelse
+        </ul>
+    </div>
+</section>
+
+{{-- 14: BUSINESS BRIEF --}}
+<section class="container-site mb-4 grid gap-6 lg:grid-cols-2">
+    <x-site.newsletter :lists="['business-brief']" :dark="true" headline="Cebu Business Brief" sub="Monday mornings: openings, expansions, appointments, events and one number — for owners and managers." />
+    <div>
+        <h2 class="s-h2">Latest in business</h2>
+        <ul class="space-y-2 text-sm">
+            @forelse ($brief as $b)<li><a class="font-medium text-sea-800 hover:underline" href="{{ $b->url() }}">{{ $b->title }}</a></li>@empty<li class="text-slate-500">The first brief is on its way.</li>@endforelse
+        </ul>
+        @if (config('site.linkedin_url'))<a class="s-btn-ghost mt-3" rel="noopener" href="{{ config('site.linkedin_url') }}">Follow on LinkedIn</a>@endif
+    </div>
+</section>
+
+{{-- 11: DOABLE IN A DAY --}}
+@if ($trips->isNotEmpty())
+<section class="container-site py-8">
+    <div class="mb-3 flex items-end justify-between"><h2 class="s-h2 !mb-0">Doable in a day? Islands &amp; trips</h2><a class="text-sm text-sea-700 hover:underline" href="{{ url('/day-trips') }}">All day trips →</a></div>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">@foreach ($trips as $t)<x-site.card :item="$t" :compact="true" />@endforeach</div>
+</section>
+@endif
+
+{{-- 12: NEW DEVELOPMENTS --}}
+@if ($developments->isNotEmpty())
+<section class="container-site py-6">
+    <div class="mb-3 flex items-end justify-between"><h2 class="s-h2 !mb-0">New developments tracker</h2><a class="text-sm text-sea-700 hover:underline" href="{{ route('developments.index') }}">All projects →</a></div>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">@foreach ($developments as $d)<x-site.card :item="$d" :compact="true" />@endforeach</div>
+    <p class="mt-2 text-xs text-slate-500">Facts only, with sources and dates. Not investment advice.</p>
+</section>
+@endif
+
+{{-- 15 + 16: DIRECTORY SEARCH + BUSINESS EVENTS --}}
+<section class="container-site grid gap-8 py-8 lg:grid-cols-2">
+    <div>
+        <h2 class="s-h2">Find an English-speaking…</h2>
+        <form action="{{ route('directory.index') }}" method="get" class="flex gap-2"><input type="search" name="q" class="s-input" placeholder="dentist, lawyer, coworking…" aria-label="Search the directory"><button class="s-btn">Search</button></form>
+        <p class="mt-2 flex flex-wrap gap-2 text-xs">@foreach (['dentist' => 'Dentists', 'doctor' => 'Doctors', 'lawyer' => 'Lawyers', 'accountant' => 'Accountants', 'coworking' => 'Coworking'] as $v => $l)<a class="s-chip hover:bg-sea-200" href="{{ route('directory.category', $v) }}">{{ $l }}</a>@endforeach</p>
+        <p class="mt-2 text-xs text-slate-500">✓ Every listing shows the date a person last checked it.</p>
+    </div>
+    <div>
+        <div class="mb-3 flex items-end justify-between"><h2 class="s-h2 !mb-0">Business community events</h2><a class="text-sm text-sea-700 hover:underline" href="{{ route('business-events') }}">All →</a></div>
+        <ul class="divide-y divide-slate-100 rounded-lg border border-slate-200 px-3">@forelse ($businessEvents as $o)@include('site.partials.event-row', ['o' => $o])@empty<li class="py-4 text-sm text-slate-500">Chamber events, conferences and the Builders Breakfast will appear here.</li>@endforelse</ul>
+    </div>
+</section>
+</x-site-layout>

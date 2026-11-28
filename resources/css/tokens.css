@@ -1,0 +1,64 @@
+/*
+ * Design tokens: single source of truth for colour, type, radius and layout.
+ * From design/DESIGN_HANDOFF.md. Component CSS must use var(--…), never raw hex.
+ */
+:root {
+    /* Handoff tokens */
+    --ink: #0B2530;          /* text, dark bars, footer */
+    --sea: #0B5C78;          /* primary blue, links, accents */
+    --sea-dark: #083A4E;     /* newsletter strip */
+    --sea-tint: #E4F0F4;     /* soft blue backgrounds, chips */
+    --mango: #F28C28;        /* primary CTA background (text on it: --ink) */
+    --mango-text: #A8470A;   /* orange text on light backgrounds (passes contrast) */
+    --mango-tint: #FDEBD6;
+    --sand: #FBF8F3;         /* page background */
+    --line: #E3DDD2;         /* borders */
+    --muted: #4C6270;        /* secondary text */
+
+    --font-display: 'Fraunces', Georgia, serif;   /* weights 500, 600 */
+    --font-body: 'Inter', system-ui, sans-serif;  /* weights 400-700 */
+
+    --radius-card: 16px;
+    --radius-lg: 20px;
+    --radius-btn: 12px;
+    --maxw: 1240px;
+    --gutter: 32px;
+
+    /* Supporting shades used by the design but not listed in the handoff */
+    --ink-soft: #35505E;      /* body copy on white cards */
+    --sand-deep: #EFE9DE;     /* tab track, hairlines inside cards */
+    --sand-head: #F4EFE6;     /* table header */
+    --line-input: #CFC7B9;    /* input border */
+    --ice: #BFD9E2;           /* secondary text on --sea-dark */
+    --mist: #CFE0E6;          /* body text on --ink */
+    --fog: #9DB8C3;           /* fine print on --ink */
+    --ink-line: #234452;      /* hairlines on --ink */
+    --outline-on-dark: #4C6F7F;
+    --mango-light: #F7B26A;   /* eyebrow on --ink */
+    --sea-deep: #094A61;      /* illustration shapes */
+    --sea-wash: #F2F8FA;      /* faintest blue wash (inner pages) */
+    --sea-light: #2A8AA8;     /* lighter blue (inner pages) */
+
+    /* Placeholder photo tones (until real photos exist) */
+    --tone-1: #CFE6EC;
+    --tone-2: #FBDDB8;
+    --tone-3: #D9E8D2;
+    --tone-4: #E9DDF0;
+
+    /* "Doable in a day?" verdict chips */
+    --verdict-yes-bg: #DCEFE0;   --verdict-yes-fg: #1F5B33;
+    --verdict-tight-bg: var(--mango-tint); --verdict-tight-fg: #8A3F08;
+    --verdict-stay-bg: var(--sea-tint);    --verdict-stay-fg: var(--sea-dark);
+
+    /* Status colours (admin badges / alerts) */
+    --danger-bg: #FBE3E0;   --danger-fg: #9B2C1D;
+    --scheduled-bg: var(--tone-4); --scheduled-fg: #5B3A7A;
+
+    --shadow-tab: 0 1px 3px rgba(11, 37, 48, .15);
+    --shadow-lift: 0 10px 24px rgba(11, 37, 48, .10);
+}
+
+/* The 32px desktop gutter is too wide on phones. */
+@media (max-width: 640px) {
+    :root { --gutter: 18px; }
+}
