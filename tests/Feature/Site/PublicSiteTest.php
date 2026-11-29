@@ -161,4 +161,23 @@ class PublicSiteTest extends TestCase
             $this->get($url)->assertOk();
         }
     }
+
+    public function test_author_pages_and_sitemap_only_include_authors_with_published_work(): void
+    {
+        $empty = Person::create(['name' => 'Demo Editor', 'is_author' => true, 'bio' => 'Placeholder author for demo content.']);
+        $writer = Person::create(['name' => 'Kristine Dela Cruz', 'is_author' => true]);
+        $interviewer = Person::create(['name' => 'Alex Writer', 'is_author' => true]);
+        $subject = Person::create(['name' => 'Interview Subject']);
+        $this->live(Article::class, ['title' => 'Cost of living in Cebu', 'section' => Section::Living, 'author_id' => $writer->id, 'body' => 'x']);
+        $this->live(Interview::class, ['title' => 'A conversation', 'person_id' => $subject->id, 'author_id' => $interviewer->id, 'photo_release_signed' => true]);
+
+        $this->get('/authors/'.$empty->slug)->assertNotFound();
+        $this->get('/authors/'.$writer->slug)->assertOk()->assertSee('Cost of living in Cebu');
+        $this->get('/authors/'.$interviewer->slug)->assertOk()->assertSee('A conversation');
+
+        $xml = $this->get('/sitemap-authors.xml')->assertOk()->getContent();
+        $this->assertStringNotContainsString('/authors/'.$empty->slug, $xml);
+        $this->assertStringContainsString('/authors/'.$writer->slug, $xml);
+        $this->assertStringContainsString('/authors/'.$interviewer->slug, $xml);
+    }
 }

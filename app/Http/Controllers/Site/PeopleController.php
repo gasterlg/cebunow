@@ -35,7 +35,7 @@ class PeopleController extends Controller
 
     public function author(string $slug)
     {
-        $person = Person::where('slug', $slug)->where('is_author', true)->with('photo')->firstOrFail();
+        $person = Person::withPublishedWork()->where('slug', $slug)->with('photo')->firstOrFail();
 
         return view('site.people.author', [
             'person' => $person,

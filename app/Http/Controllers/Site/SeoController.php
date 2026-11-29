@@ -38,7 +38,7 @@ class SeoController extends Controller
     {
         $class = self::TYPES[$type] ?? abort(404);
         $query = match ($type) {
-            'authors' => $class::query()->where('is_author', true),
+            'authors' => $class::query()->withPublishedWork(),
             'tags' => $class::query(),
             default => $class::published(),
         };
