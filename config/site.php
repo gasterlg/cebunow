@@ -35,6 +35,12 @@ return [
         'script' => env('SITE_ANALYTICS_SCRIPT'),   // e.g. https://plausible.io/js/script.js
         'domain' => env('SITE_ANALYTICS_DOMAIN'),
     ],
+    // First-party Umami (self-hosted, cookie-less). Loaded on public pages in production
+    // only, and only when UMAMI_WEBSITE_ID is set. Unlike SITE_ANALYTICS_SCRIPT, this is not consent-gated.
+    'umami' => [
+        'website_id' => env('UMAMI_WEBSITE_ID'),
+        'script_url' => env('UMAMI_SCRIPT_URL', 'https://stats.cebunow.com/script.js'),
+    ],
     'ads' => [
         'enabled' => (bool) env('SITE_ADS_ENABLED', false), // master switch: off = no slots render at all
         'script' => env('SITE_ADS_SCRIPT'),

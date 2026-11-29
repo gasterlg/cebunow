@@ -34,6 +34,9 @@
     {!! \App\Support\JsonLd::script(\App\Support\JsonLd::site()) !!}
     @stack('jsonld')
     @vite(['resources/css/site.css'])
+    @if (filled(config('site.umami.website_id')) && app()->environment('production'))
+        <script defer src="{{ config('site.umami.script_url') }}" data-website-id="{{ config('site.umami.website_id') }}" data-domains="cebunow.com,www.cebunow.com"></script>
+    @endif
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to content</a>
