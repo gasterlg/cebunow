@@ -4,7 +4,8 @@ namespace App\Support;
 
 /**
  * Default social-sharing image (1200×630), generated with GD and cached on disk.
- * Regenerates automatically when the site name or tagline changes.
+ * A committed copy lives at public/og-default.png so production can serve it as a
+ * static file. Regenerates the storage fallback when the site name or tagline changes.
  * Text needs a TrueType font: set SITE_OG_FONT, or one of the common system fonts is used.
  */
 class OgImage
@@ -30,8 +31,18 @@ class OgImage
         return null;
     }
 
+    public static function publicPath(): string
+    {
+        return public_path('og-default.png');
+    }
+
     public static function file(): string
     {
+        $public = self::publicPath();
+        if (is_file($public)) {
+            return $public;
+        }
+
         $hash = substr(md5(config('site.name').'|'.config('site.tagline').'|'.(self::fontPath() ?? 'nofont')), 0, 10);
         $path = storage_path("app/og/default-{$hash}.png");
 
@@ -43,31 +54,41 @@ class OgImage
         return $path;
     }
 
+    /** Write (or overwrite) the committed default at public/og-default.png. */
+    public static function generateToPublic(): string
+    {
+        $path = self::publicPath();
+        self::render($path);
+
+        return $path;
+    }
+
     protected static function render(string $path): void
     {
         $im = imagecreatetruecolor(self::W, self::H);
-        // Vertical sea-blue gradient (#0c4a67 → #0f5c80), mango stripe at the bottom.
+        // Vertical sea-dark → sea gradient (#083A4E → #0B5C78), mango stripe (#F28C28).
         for ($y = 0; $y < self::H; $y++) {
             $t = $y / self::H;
-            $c = imagecolorallocate($im, (int) (12 + 3 * $t), (int) (74 + 18 * $t), (int) (103 + 25 * $t));
+            $c = imagecolorallocate($im, (int) (8 + 3 * $t), (int) (58 + 34 * $t), (int) (78 + 42 * $t));
             imageline($im, 0, $y, self::W, $y, $c);
         }
-        imagefilledrectangle($im, 0, self::H - 18, self::W, self::H, imagecolorallocate($im, 245, 158, 27));
+        imagefilledrectangle($im, 0, self::H - 18, self::W, self::H, imagecolorallocate($im, 242, 140, 40));
 
         $white = imagecolorallocate($im, 255, 255, 255);
-        $soft = imagecolorallocate($im, 174, 220, 240);
+        $ice = imagecolorallocate($im, 191, 217, 226); // --ice
         $font = self::fontPath();
 
         if ($font) {
             imagettftext($im, 76, 0, 80, 300, $white, $font, (string) config('site.name'));
             $y = 390;
             foreach (self::wrap((string) config('site.tagline'), 34, $font, 1040) as $line) {
-                imagettftext($im, 34, 0, 80, $y, $soft, $font, $line);
+                imagettftext($im, 34, 0, 80, $y, $ice, $font, $line);
                 $y += 54;
             }
         }
 
         imagepng($im, $path, 6);
+        imagedestroy($im);
     }
 
     /** @return list<string> */

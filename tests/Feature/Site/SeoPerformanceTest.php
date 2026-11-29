@@ -43,6 +43,11 @@ class SeoPerformanceTest extends TestCase
 
     public function test_default_og_image_is_a_1200x630_png(): void
     {
+        $path = public_path('og-default.png');
+        $this->assertFileExists($path);
+        [$w, $h] = getimagesize($path);
+        $this->assertSame([1200, 630], [$w, $h]);
+
         $res = $this->get('/og-default.png')->assertOk();
         $this->assertSame('image/png', $res->headers->get('Content-Type'));
         [$w, $h] = getimagesize($res->baseResponse->getFile()->getPathname());
