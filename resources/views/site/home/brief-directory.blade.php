@@ -12,6 +12,7 @@
         </div>
     </div>
 
+    @if (count($d['dir_categories']))
     <div class="panel panel--light">
         <h2>{{ $d['dir_title'] }}</h2>
         <p>{{ $d['dir_sub'] }}</p>
@@ -24,4 +25,5 @@
         </div>
         <div class="checked"><x-site.tick />Verified badge with the date last checked</div>
     </div>
+    @endif
 </section>

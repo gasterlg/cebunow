@@ -24,7 +24,7 @@
                 <a href="{{ $t['url'] ?? url('/day-trips') }}" class="card trip">
                     <div class="trip__name">{{ $t['name'] }}</div>
                     <div class="trip__meta">{{ collect([$t['time'], $t['cost']])->filter()->implode(' · ') }}</div>
-                    <div class="verdict verdict--{{ $t['kind'] }}">{{ $t['verdict'] }}</div>
+                    @if ($t['verdict'] ?? null)<div class="verdict verdict--{{ $t['kind'] }}">{{ $t['verdict'] }}</div>@endif
                 </a>
             @empty
                 <p class="hp-empty">Day-trip verdicts are on the way.</p>

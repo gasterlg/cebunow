@@ -8,6 +8,7 @@ use App\Enums\PickSetType;
 use App\Enums\RankingMethod;
 use App\Enums\Section;
 use App\Enums\TripVerdict;
+use App\Enums\VenueCategory;
 use App\Models\Area;
 use App\Models\Article;
 use App\Models\Checklist;
@@ -24,6 +25,7 @@ use App\Support\Manila;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Builds the homepage content from the database, in exactly the shape of Sample::all().
@@ -66,7 +68,7 @@ class Builder
             'first_week' => $this->firstWeek(),
             'eat_trips' => $this->eatTrips(),
             'developments' => $this->developments(),
-            'brief' => $this->copy['brief'],
+            'brief' => $this->brief(),
             'business_events' => $this->businessEvents(),
         ];
     }
@@ -303,7 +305,7 @@ class Builder
 
         return [
             'title' => $c['title'],
-            'sub' => $c['sub'],
+            'sub' => $this->firstWeekSub($tracks),
             'url' => $c['url'],
             'tracks' => $tracks,
             'areas_title' => $c['areas_title'],
@@ -323,13 +325,8 @@ class Builder
     {
         $c = $this->copy['eat_trips'];
 
-        $lists = RankingList::visible()->with('hero')->latest('published_at')->take(3)->get();
-        $trips = Article::visible()->where('section', Section::DayTrips->value)->whereNotNull('verdict')
-            ->latest('published_at')->take(4)->get();
-
-        return [
-            'lists_title' => $c['lists_title'],
-            'lists' => $lists->values()->map(fn (RankingList $l, $i) => [
+        $lists = RankingList::visible()->with('hero')->latest('published_at')->take(3)->get()
+            ->values()->map(fn (RankingList $l, $i) => [
                 'title' => $l->title,
                 'meta' => match ($l->method) {
                     RankingMethod::Tested => 'Ranked, tested first-hand',
@@ -339,7 +336,26 @@ class Builder
                 'tone' => $i % 4 + 1,
                 'url' => $l->url(),
                 'image' => $l->hero,
-            ])->all(),
+            ]);
+
+        if ($lists->count() < 3) {
+            $articles = Article::visible()->where('section', Section::EatDrink->value)
+                ->with('hero')->latest('published_at')->take(3 - $lists->count())->get();
+            $lists = $lists->concat($articles->values()->map(fn (Article $a, $i) => [
+                'title' => $a->title,
+                'meta' => $a->dek ?: $a->section->label(),
+                'tone' => ($lists->count() + $i) % 4 + 1,
+                'url' => $a->url(),
+                'image' => $a->hero,
+            ]))->values();
+        }
+
+        $trips = Article::visible()->where('section', Section::DayTrips->value)
+            ->latest('published_at')->take(4)->get();
+
+        return [
+            'lists_title' => $c['lists_title'],
+            'lists' => $lists->all(),
             'trips_title' => $c['trips_title'],
             'trips' => $trips->map(fn (Article $a) => [
                 'name' => $a->title,
@@ -349,11 +365,13 @@ class Builder
                     TripVerdict::YesEasily => 'Yes, easily',
                     TripVerdict::TightButYes => 'Tight but yes',
                     TripVerdict::StayOvernight => 'Stay overnight',
+                    default => null,
                 },
                 'kind' => match ($a->verdict) {
                     TripVerdict::YesEasily => 'yes',
                     TripVerdict::TightButYes => 'tight',
                     TripVerdict::StayOvernight => 'stay',
+                    default => 'guide',
                 },
                 'url' => $a->url(),
             ])->all(),
@@ -495,5 +513,52 @@ class Builder
         $at = $m->last_checked_at ?? null;
 
         return $at ? 'Checked on '.Manila::format($at, 'j M') : null;
+    }
+
+    /** @param array<string, array{steps: array<int, mixed>}> $tracks */
+    private function firstWeekSub(array $tracks): string
+    {
+        $visit = count($tracks['visit']['steps'] ?? []);
+        $move = count($tracks['move']['steps'] ?? []);
+        if ($visit === $move) {
+            return 'Pick your track. '.$this->stepsPhrase($visit).', in order.';
+        }
+
+        return 'Pick your track. '.$this->stepsPhrase($visit)." if you're visiting, "
+            .Str::lower($this->stepsPhrase($move))." if you're moving here.";
+    }
+
+    private function stepsPhrase(int $n): string
+    {
+        $words = [0 => 'No', 1 => 'One', 2 => 'Two', 3 => 'Three', 4 => 'Four', 5 => 'Five', 6 => 'Six', 7 => 'Seven', 8 => 'Eight', 9 => 'Nine', 10 => 'Ten'];
+        $word = $words[$n] ?? (string) $n;
+
+        return $n === 1 ? 'One step' : $word.' steps';
+    }
+
+    private function brief(): array
+    {
+        $c = $this->copy['brief'];
+        $present = Venue::visible()->toBase()->distinct()->pluck('category');
+        $categories = [];
+        foreach (VenueCategory::cases() as $cat) {
+            if ($present->contains($cat->value)) {
+                $categories[$cat->value] = Str::plural($cat->label());
+            }
+        }
+
+        if ($categories) {
+            $labels = array_map(fn ($label) => Str::lower($label), array_values($categories));
+            $list = match (count($labels)) {
+                1 => $labels[0],
+                2 => $labels[0].' and '.$labels[1],
+                default => implode(', ', array_slice($labels, 0, -1)).' and '.$labels[count($labels) - 1],
+            };
+            $c['dir_sub'] = 'Find '.$list.'. Every listing is verified by a person.';
+        }
+
+        $c['dir_categories'] = $categories;
+
+        return $c;
     }
 }

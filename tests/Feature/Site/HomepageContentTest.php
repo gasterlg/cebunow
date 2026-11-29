@@ -186,4 +186,49 @@ class HomepageContentTest extends TestCase
 
         $this->get('/')->assertOk()->assertSee('Kape Uno')->assertSee('Start small.')->assertSee('Harbour Tower')->assertSee('Chamber Forum');
     }
+
+    public function test_eat_and_trip_guides_come_from_published_articles_when_lists_are_missing(): void
+    {
+        $this->live(Article::class, ['title' => 'Lechon in Cebu: where to get it', 'section' => Section::EatDrink, 'dek' => 'A first-hand guide', 'body' => 'x']);
+        $this->live(Article::class, ['title' => 'Day trips from Cebu City, with verdicts', 'section' => Section::DayTrips, 'body' => 'x']);
+
+        $h = Builder::build();
+
+        $this->assertSame('Lechon in Cebu: where to get it', $h['eat_trips']['lists'][0]['title']);
+        $this->assertSame('A first-hand guide', $h['eat_trips']['lists'][0]['meta']);
+        $this->assertSame('Day trips from Cebu City, with verdicts', $h['eat_trips']['trips'][0]['name']);
+        $this->assertNull($h['eat_trips']['trips'][0]['verdict']);
+
+        $this->get('/')->assertOk()
+            ->assertSee('Lechon in Cebu: where to get it')
+            ->assertSee('Day trips from Cebu City, with verdicts')
+            ->assertDontSee('Our first ranked lists are being tested now')
+            ->assertDontSee('Day-trip verdicts are on the way');
+    }
+
+    public function test_first_week_copy_uses_the_number_of_steps_shown(): void
+    {
+        $this->assertSame('Pick your track. Six steps, in order.', Builder::build()['first_week']['sub']);
+        $this->get('/')->assertOk()->assertSee('Six steps, in order.')->assertDontSee('Eight steps');
+
+        Checklist::create(['title' => 'Visiting', 'track' => ChecklistTrack::Visiting->value])
+            ->steps()->create(['step_no' => 1, 'label' => 'Land at Mactan', 'summary' => 'Every option']);
+
+        $this->assertSame("Pick your track. One step if you're visiting, six steps if you're moving here.", Builder::build()['first_week']['sub']);
+    }
+
+    public function test_directory_chips_only_include_categories_with_listings(): void
+    {
+        $this->assertSame([], Builder::build()['brief']['dir_categories']);
+        $this->get('/')->assertOk()->assertDontSee('class="chip"', false);
+
+        $this->live(Venue::class, ['name' => "Rico's Lechon", 'category' => 'restaurant']);
+        $this->live(Venue::class, ['name' => 'Chong Hua Hospital', 'category' => 'clinic']);
+
+        $h = Builder::build();
+        $this->assertSame(['restaurant' => 'Restaurants', 'clinic' => 'Clinics'], $h['brief']['dir_categories']);
+        $this->assertStringContainsString('restaurants and clinics', $h['brief']['dir_sub']);
+        $this->get('/')->assertOk()->assertSee('Restaurants')->assertSee('Clinics')
+            ->assertDontSee('>Doctors<', false)->assertDontSee('>Lawyers<', false);
+    }
 }

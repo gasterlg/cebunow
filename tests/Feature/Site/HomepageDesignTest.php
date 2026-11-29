@@ -4,6 +4,7 @@ namespace Tests\Feature\Site;
 
 use App\Enums\Status;
 use App\Models\Page;
+use App\Models\Venue;
 use App\Support\Homepage\Sample;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -51,6 +52,8 @@ class HomepageDesignTest extends TestCase
 
     public function test_the_newsletter_and_directory_forms_are_real(): void
     {
+        Venue::create(['name' => "Rico's Lechon", 'category' => 'restaurant', 'human_verified' => true,
+            'status' => Status::Published, 'published_at' => now()->subDay(), 'last_checked_at' => now()]);
         $html = $this->get('/')->getContent();
 
         $this->assertStringContainsString('action="'.route('newsletter.subscribe').'"', $html);

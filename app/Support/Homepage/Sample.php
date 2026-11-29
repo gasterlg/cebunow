@@ -90,7 +90,7 @@ class Sample
 
             'first_week' => [
                 'title' => 'Start here: your first week',
-                'sub' => 'Pick your track. Eight steps, in order.',
+                'sub' => 'Pick your track. Six steps, in order.',
                 'url' => url('/first-time'),
                 'tracks' => [
                     'visit' => ['label' => 'Visiting', 'steps' => [

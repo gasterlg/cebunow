@@ -80,6 +80,6 @@ class ConsentAdsMarkdownTest extends TestCase
         }
         Article::create(['title' => 'Moalboal', 'section' => Section::DayTrips, 'verdict' => 'yes-easily', 'human_verified' => true,
             'status' => Status::Published, 'published_at' => now()->subDay()]);
-        $this->get('/')->assertSee('Doable in a day?')->assertSee('Moalboal')->assertSee('Find an English-speaking');
+        $this->get('/')->assertSee('Doable in a day?')->assertSee('Moalboal');
     }
 }
