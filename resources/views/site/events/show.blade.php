@@ -7,7 +7,7 @@
     <h1 class="mb-3 font-heading text-3xl font-bold text-sea-900">{{ $event->title }}</h1>
     @if ($event->hero)<x-site.img :media="$event->hero" :eager="true" sizes="(min-width: 768px) 768px, 100vw" class="mb-1 w-full rounded-lg object-cover" /><p class="mb-4 text-xs text-slate-500">{{ $event->hero->credit }}</p>@endif
     <dl class="mb-6 grid gap-3 rounded-lg bg-sea-50 p-4 text-sm sm:grid-cols-2">
-        <div><dt class="font-semibold text-sea-800">When</dt><dd>{{ \App\Support\Manila::whenLabel($event->start_at, $event->end_at) }}
+        <div><dt class="font-semibold text-sea-800">When</dt><dd>{{ $event->whenLabel() }}
             @if ($event->recurrence)<br><span class="text-slate-600">{{ \App\Support\EventCalendar::recurrenceLabel($event->recurrence) }}</span>@endif</dd></div>
         <div><dt class="font-semibold text-sea-800">Where</dt><dd>@if ($event->venue)<a class="text-sea-700 hover:underline" href="{{ $event->venue->url() }}">{{ $event->venue->name }}</a>@else{{ $event->venue_text }}@endif</dd></div>
         <div><dt class="font-semibold text-sea-800">Price</dt><dd>{{ $event->priceLabel() ?: 'See organiser' }}</dd></div>

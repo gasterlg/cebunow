@@ -70,6 +70,8 @@ class EventResource extends Resource
                 Field::text('why_go')->label('Why go (≤140 chars, shown on pick cards)')->max(140)->full(),
                 Field::datetime('start_at')->label('Starts (Manila time)')->required()->half(),
                 Field::datetime('end_at')->label('Ends (Manila time)')->half(),
+                Field::toggle('all_day')->label('Date only (no published start time)')->full()
+                    ->help('Tick this when the organiser has not published a start time. The date still comes from Starts, and the time is hidden on the site.'),
                 Field::text('recurrence')->label('Recurrence')->half()
                     ->help('e.g. weekly:sat,sun — for recurring markets. Leave blank for one-off events.'),
                 Field::date('recurrence_until')->label('Recurs until')->half(),

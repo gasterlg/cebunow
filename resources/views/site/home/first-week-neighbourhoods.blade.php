@@ -4,13 +4,15 @@
         <h2 class="h2" style="margin-bottom:4px">{{ $d['title'] }}</h2>
         <p class="lede" style="margin-bottom:18px">{{ $d['sub'] }}</p>
 
-        {{-- Tabs only appear with JS; without it both tracks are listed one after the other. --}}
-        <div class="tabs" role="tablist" aria-label="Track">
-            @foreach ($d['tracks'] as $key => $track)
-                <button type="button" class="tab" role="tab" id="tab-{{ $key }}" aria-controls="panel-{{ $key }}"
-                        aria-selected="{{ $loop->first ? 'true' : 'false' }}" tabindex="{{ $loop->first ? '0' : '-1' }}" data-tab="{{ $key }}">{{ $track['label'] }}</button>
-            @endforeach
-        </div>
+        {{-- Tabs only appear with JS when both tracks have steps; without JS, tracks are listed one after the other. --}}
+        @if (count($d['tracks']) > 1)
+            <div class="tabs" role="tablist" aria-label="Track">
+                @foreach ($d['tracks'] as $key => $track)
+                    <button type="button" class="tab" role="tab" id="tab-{{ $key }}" aria-controls="panel-{{ $key }}"
+                            aria-selected="{{ $loop->first ? 'true' : 'false' }}" tabindex="{{ $loop->first ? '0' : '-1' }}" data-tab="{{ $key }}">{{ $track['label'] }}</button>
+                @endforeach
+            </div>
+        @endif
 
         @foreach ($d['tracks'] as $key => $track)
             <div class="track" id="panel-{{ $key }}" role="tabpanel" aria-labelledby="tab-{{ $key }}" data-panel="{{ $key }}">
@@ -47,6 +49,7 @@
         var root = document.querySelector('[data-tabs]');
         if (!root) return;
         var tabs = [].slice.call(root.querySelectorAll('[data-tab]')), panels = [].slice.call(root.querySelectorAll('[data-panel]'));
+        if (!tabs.length) return;
         function show(key, focus) {
             tabs.forEach(function (t) { var on = t.dataset.tab === key; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
             panels.forEach(function (p) { p.hidden = p.dataset.panel !== key; });

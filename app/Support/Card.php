@@ -26,7 +26,7 @@ class Card
                 'title' => $m->title, 'url' => $m->url(), 'image' => $m->hero,
                 'kicker' => trim($m->category->label().($m->area ? ' · '.$m->area->name : '')),
                 'meta' => collect([
-                    Manila::format($m->start_at),
+                    $m->whenShort(),
                     EventCalendar::recurrenceLabel($m->recurrence),
                     $m->whereLabel(),
                     $m->priceLabel(),

@@ -88,7 +88,7 @@ class JsonLd
 
         return array_filter([
             '@type' => 'Event', 'name' => $e->title, 'description' => $e->why_go ?: $e->description,
-            'startDate' => Manila::at($e->start_at)?->toIso8601String(), 'endDate' => Manila::at($e->end_at)?->toIso8601String(),
+            'startDate' => $e->schemaStartDate(), 'endDate' => $e->schemaEndDate(),
             'eventStatus' => 'https://schema.org/EventScheduled',
             'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
             'location' => $place, 'image' => self::image($e->hero),

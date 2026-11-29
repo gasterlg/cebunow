@@ -93,7 +93,7 @@ class IssueBuilder
             ->map(fn ($m) => '- **['.$m->title.']('.$m->url().')**');
 
         $events = EventCalendar::between(Manila::now(), Manila::now()->addDays(14), ['audience' => 'business'])->take(6)
-            ->map(fn ($o) => '- **['.$o['event']->title.']('.$o['event']->url().')** — '.Manila::format($o['start'], 'D j M, g:ia').($o['event']->whereLabel() ? ' · '.$o['event']->whereLabel() : ''));
+            ->map(fn ($o) => '- **['.$o['event']->title.']('.$o['event']->url().')** — '.$o['event']->whenShort($o['start']).($o['event']->whereLabel() ? ' · '.$o['event']->whereLabel() : ''));
 
         $interview = Interview::published()->with('person')->latest('published_at')->first();
 

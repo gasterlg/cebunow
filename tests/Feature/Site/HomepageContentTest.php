@@ -63,8 +63,11 @@ class HomepageContentTest extends TestCase
         $this->assertStringContainsString('This week’s picks are on their way', $html);
         $this->assertStringContainsString('Nothing listed for today or tomorrow yet', $html);
         $this->assertStringContainsString('No developments listed yet', $html);
-        $this->assertStringContainsString('Open a bank account', $html);    // first-week steps fall back to the fixed copy
+        $this->assertStringContainsString('Checklists for your first week are on the way.', $html);
         $this->assertStringContainsString('Cost of living', $html);
+        $this->assertStringNotContainsString('Open a bank account', $html);
+        $this->assertStringNotContainsString('Choose a district', $html);
+        $this->assertStringNotContainsString('Airport to city', $html);
         $this->assertDoesNotMatchRegularExpression('/\[(Event title|Name|Project name|Pick \d title|price|x|d)\]/', $html);
     }
 
@@ -181,7 +184,8 @@ class HomepageContentTest extends TestCase
         $this->assertSame('Renting a condo, honestly', $h['developments']['guides'][0]['title']);
         $this->assertSame(['DEC', '4', 'Chamber Forum', 'Reyes Foods · Demo Hall'], array_values(array_intersect_key($h['business_events']['items'][0], array_flip(['mon', 'day', 'title', 'meta']))));
         $this->assertSame(['label' => 'Land at Mactan', 'note' => 'Every option', 'url' => $guide->url()], $h['first_week']['tracks']['visit']['steps'][0]);
-        $this->assertSame('Choose a district', $h['first_week']['tracks']['move']['steps'][0]['label']); // no steps yet → fixed copy
+        $this->assertArrayNotHasKey('move', $h['first_week']['tracks']); // no moving-here steps → hide the track
+        $this->assertSame("One step if you're visiting, in order.", $h['first_week']['sub']);
         $this->assertSame(['IT Park'], array_column($h['first_week']['areas'], 'name'));
 
         $this->get('/')->assertOk()->assertSee('Kape Uno')->assertSee('Start small.')->assertSee('Harbour Tower')->assertSee('Chamber Forum');
@@ -208,13 +212,39 @@ class HomepageContentTest extends TestCase
 
     public function test_first_week_copy_uses_the_number_of_steps_shown(): void
     {
-        $this->assertSame('Pick your track. Six steps, in order.', Builder::build()['first_week']['sub']);
-        $this->get('/')->assertOk()->assertSee('Six steps, in order.')->assertDontSee('Eight steps');
+        $this->assertSame('Checklists for your first week are on the way.', Builder::build()['first_week']['sub']);
+        $this->assertSame([], Builder::build()['first_week']['tracks']);
+        $this->get('/')->assertOk()
+            ->assertSee('Checklists for your first week are on the way.')
+            ->assertDontSee('Six steps')
+            ->assertDontSee('Open a bank account')
+            ->assertDontSee('id="panel-visit"', false)
+            ->assertDontSee('id="panel-move"', false);
 
         Checklist::create(['title' => 'Visiting', 'track' => ChecklistTrack::Visiting->value])
             ->steps()->create(['step_no' => 1, 'label' => 'Land at Mactan', 'summary' => 'Every option']);
 
-        $this->assertSame("Pick your track. One step if you're visiting, six steps if you're moving here.", Builder::build()['first_week']['sub']);
+        $this->assertSame("One step if you're visiting, in order.", Builder::build()['first_week']['sub']);
+        $this->assertArrayHasKey('visit', Builder::build()['first_week']['tracks']);
+        $this->assertArrayNotHasKey('move', Builder::build()['first_week']['tracks']);
+        $this->get('/')->assertOk()
+            ->assertSee('Land at Mactan')
+            ->assertSee('id="panel-visit"', false)
+            ->assertDontSee('id="panel-move"', false)
+            ->assertDontSee('Moving here')
+            ->assertDontSee("if you're moving here");
+
+        Checklist::create(['title' => 'Moving here', 'track' => ChecklistTrack::MovingHere->value])
+            ->steps()->create(['step_no' => 1, 'label' => 'Find a neighbourhood', 'summary' => 'Start with area']);
+        Checklist::query()->where('track', ChecklistTrack::Visiting->value)->first()
+            ->steps()->create(['step_no' => 2, 'label' => 'Buy a SIM', 'summary' => 'What to get']);
+
+        $this->assertSame("Pick your track. Two steps if you're visiting, one step if you're moving here.", Builder::build()['first_week']['sub']);
+        $this->get('/')->assertOk()
+            ->assertSee('id="panel-visit"', false)
+            ->assertSee('id="panel-move"', false)
+            ->assertSee('Find a neighbourhood')
+            ->assertSee('Buy a SIM');
     }
 
     public function test_directory_chips_only_include_categories_with_listings(): void

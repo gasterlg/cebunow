@@ -7,7 +7,8 @@ namespace App\Support\Homepage;
  *
  * This array IS the contract between the homepage partials and whatever feeds them.
  * The live homepage is built by App\Support\Homepage\Builder in the same shape; it also reuses the
- * fixed editorial copy from here (headings, first-week steps, neighbourhood names, guide titles).
+ * fixed editorial copy from here (headings, neighbourhood names, guide titles). First-week steps here
+ * are a design fixture only and are not shown on the live page when a track has no checklist steps.
  * Everything in [square brackets] is intentionally obvious placeholder text and never reaches the live page.
  *
  * Tones (1-4) map to CSS placeholder colours; real photos replace them later.

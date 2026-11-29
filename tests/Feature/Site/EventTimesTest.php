@@ -5,6 +5,7 @@ namespace Tests\Feature\Site;
 use App\Enums\Status;
 use App\Models\Event;
 use App\Models\User;
+use App\Support\Card;
 use App\Support\Manila;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Migrations\Migration;
@@ -54,8 +55,8 @@ class EventTimesTest extends TestCase
         $this->assertSame('2026-12-01 10:00:00', $this->raw($other)->start_at, 'events not on the list are untouched');
 
         $event = Event::find($franco);
-        $this->assertSame('Saturday 28 November 2026, 8:00pm – 10:00pm', Manila::whenLabel($event->start_at, $event->end_at));
-        $this->assertSame('Sunday 29 November 2026', Manila::whenLabel(Event::find($dagan)->start_at));
+        $this->assertSame('Saturday 28 November 2026, 8:00pm – 10:00pm', $event->whenLabel());
+        $this->assertSame('Sunday 29 November 2026, 12:00am', Event::find($dagan)->whenLabel());
 
         $m->down();
         $this->assertSame('2026-11-28 20:00:00', $this->raw($franco)->start_at);
@@ -83,9 +84,88 @@ class EventTimesTest extends TestCase
 
         $this->assertSame('Saturday 28 November 2026, 3:00pm – Sunday 6 December 2026',
             Manila::whenLabel($utc('2026-11-28 15:00'), $utc('2026-12-06 23:59')));
-        $this->assertSame('Friday 13 November 2026 – Sunday 29 November 2026',
+        $this->assertSame('Friday 13 November 2026, 12:00am – Sunday 29 November 2026',
             Manila::whenLabel($utc('2026-11-13 00:00'), $utc('2026-11-29 23:59')));
+        $this->assertSame('Friday 13 November 2026 – Sunday 29 November 2026',
+            Manila::whenLabel($utc('2026-11-13 00:00'), $utc('2026-11-29 23:59'), allDay: true));
         $this->assertSame('Saturday 20 November 2027, 10:00am – Monday 3 January 2028, 9:00pm',
             Manila::whenLabel($utc('2027-11-20 10:00'), $utc('2028-01-03 21:00')));
+        $this->assertSame('Sunday 29 November 2026, 12:00am',
+            Manila::whenLabel($utc('2026-11-29 00:00')));
+        $this->assertSame('Sunday 29 November 2026',
+            Manila::whenLabel($utc('2026-11-29 00:00'), allDay: true));
+    }
+
+    public function test_date_only_events_omit_midnight_on_public_pages_and_schema(): void
+    {
+        $franco = $this->liveEvent([
+            'title' => 'FRANCO: The Rebirth, live in Cebu',
+            'slug' => self::FRANCO,
+            'start_at' => '2026-11-28 12:00:00', // 8:00pm Manila
+            'end_at' => '2026-11-28 14:00:00',
+            'venue_text' => 'Waterfront Cebu City Hotel',
+        ]);
+        $dagan = $this->liveEvent([
+            'title' => 'Dagan Cebu 2026',
+            'slug' => 'dagan-cebu-2026-gatewalk-mandaue',
+            'start_at' => '2026-11-28 16:00:00', // midnight 29 Nov Manila
+            'all_day' => true,
+            'venue_text' => 'Gatewalk Central',
+        ]);
+        $midnightGig = $this->liveEvent([
+            'title' => 'Midnight Set',
+            'slug' => 'midnight-set',
+            'start_at' => '2026-11-28 16:00:00',
+            'all_day' => false,
+            'venue_text' => 'Demo Hall',
+        ]);
+
+        $this->assertSame('Saturday 28 November 2026, 8:00pm – 10:00pm', $franco->whenLabel());
+        $this->assertSame('Sat 28 Nov, 8:00pm', $franco->whenShort());
+        $this->assertSame('Sunday 29 November 2026', $dagan->whenLabel());
+        $this->assertSame('Sun 29 Nov', $dagan->whenShort());
+        $this->assertSame('Sunday 29 November 2026, 12:00am', $midnightGig->whenLabel());
+        $this->assertSame('Sun 29 Nov, 12:00am', $midnightGig->whenShort());
+
+        $this->get($franco->url())->assertOk()
+            ->assertSee('Saturday 28 November 2026, 8:00pm – 10:00pm')
+            ->assertSee('"startDate":"2026-11-28T20:00:00+08:00"', false)
+            ->assertDontSee('12:00am');
+
+        $this->get($dagan->url())->assertOk()
+            ->assertSee('Sunday 29 November 2026')
+            ->assertDontSee('12:00am')
+            ->assertSee('"startDate":"2026-11-29"', false)
+            ->assertDontSee('"startDate":"2026-11-29T00:00:00+08:00"', false);
+
+        $this->assertSame('Sat 28 Nov, 8:00pm', explode(' · ', Card::from($franco)['meta'])[0]);
+        $this->assertSame('Sun 29 Nov', explode(' · ', Card::from($dagan)['meta'])[0]);
+        $this->assertSame('Sun 29 Nov, 12:00am', explode(' · ', Card::from($midnightGig)['meta'])[0]);
+
+        $cal = $this->get('/events?from=2026-11-28&to=2026-11-29')->assertOk();
+        $cal->assertSee('FRANCO: The Rebirth, live in Cebu')
+            ->assertSee('8:00pm')
+            ->assertSee('Dagan Cebu 2026')
+            ->assertSee('Midnight Set')
+            ->assertSee('12:00am');
+        $html = $cal->getContent();
+        $this->assertMatchesRegularExpression(
+            '/<time datetime="2026-11-29"[^>]*>\s*<\/time>[\s\S]*?Dagan Cebu 2026/',
+            $html
+        );
+        $this->assertMatchesRegularExpression('/datetime="2026-11-28T20:00:00\+08:00"[^>]*>8:00pm/', $html);
+        $this->assertMatchesRegularExpression('/datetime="2026-11-29T00:00:00\+08:00"[^>]*>12:00am[\s\S]*?Midnight Set/', $html);
+    }
+
+    /** @param  array<string, mixed>  $attrs */
+    private function liveEvent(array $attrs): Event
+    {
+        return Event::create($attrs + [
+            'category' => 'concert',
+            'human_verified' => true,
+            'last_checked_at' => now()->subDay(),
+            'status' => Status::Published,
+            'published_at' => now()->subHour(),
+        ]);
     }
 }

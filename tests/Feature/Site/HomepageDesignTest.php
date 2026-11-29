@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Site;
 
+use App\Enums\ChecklistTrack;
 use App\Enums\Status;
+use App\Models\Checklist;
 use App\Models\Page;
 use App\Models\Venue;
 use App\Support\Homepage\Sample;
@@ -42,12 +44,19 @@ class HomepageDesignTest extends TestCase
 
     public function test_both_first_week_tracks_are_in_the_html_so_it_works_without_js(): void
     {
+        Checklist::create(['title' => 'Visiting', 'track' => ChecklistTrack::Visiting->value])
+            ->steps()->create(['step_no' => 1, 'label' => 'Land at Mactan', 'summary' => 'Every option']);
+        Checklist::create(['title' => 'Moving here', 'track' => ChecklistTrack::MovingHere->value])
+            ->steps()->create(['step_no' => 1, 'label' => 'Find a neighbourhood', 'summary' => 'Start with area']);
+
         $html = $this->get('/')->getContent();
 
         $this->assertStringContainsString('id="panel-visit"', $html);
         $this->assertStringContainsString('id="panel-move"', $html);
         $this->assertStringContainsString('role="tab"', $html);
-        $this->assertStringContainsString('Open a bank account', $html);
+        $this->assertStringContainsString('Land at Mactan', $html);
+        $this->assertStringContainsString('Find a neighbourhood', $html);
+        $this->assertStringNotContainsString('Open a bank account', $html);
     }
 
     public function test_the_newsletter_and_directory_forms_are_real(): void

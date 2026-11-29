@@ -115,7 +115,7 @@ class Builder
         $occ = $this->occurrences($this->now, $this->now->addDay());
 
         $upcoming = $occ->filter(fn ($o) => $o['start']->gte($this->now->subMinutes(30)))
-            ->map(fn ($o) => $o + ['when' => trim(($o['start']->isSameDay($this->now) ? '' : 'Tmrw ').$this->clock($o['start'], 'H:i')) ?: 'Today']);
+            ->map(fn ($o) => $o + ['when' => trim(($o['start']->isSameDay($this->now) ? '' : 'Tmrw ').$this->clock($o['start'], 'H:i', $o['event']->isAllDay())) ?: 'Today']);
         // Only runs with a stated end time count as "on now"; a start time alone says nothing about duration.
         $onNow = $occ->filter(fn ($o) => $o['start']->lt($this->now->subMinutes(30)) && ! $o['event']->recurrence
                 && Manila::at($o['event']->end_at)?->gte($this->now))
@@ -209,7 +209,7 @@ class Builder
                 'title' => $m->title,
                 'meta' => collect([
                     $this->place($m),
-                    $running ? ($end ? 'Until '.$end->format('j M') : null) : ($start ? $this->clock($start) : null),
+                    $running ? ($end ? 'Until '.$end->format('j M') : null) : ($start ? $this->clock($start, allDay: $m->isAllDay()) : null),
                 ])->filter()->implode(' · '),
                 'price' => $m->priceLabel(),
                 'url' => $m->url(),
@@ -291,9 +291,12 @@ class Builder
         $tracks = [];
         foreach (['visit' => ChecklistTrack::Visiting, 'move' => ChecklistTrack::MovingHere] as $key => $track) {
             $steps = $checklists->get($track->value)?->steps ?? collect();
+            if ($steps->isEmpty()) {
+                continue;
+            }
             $tracks[$key] = [
                 'label' => $c['tracks'][$key]['label'],
-                'steps' => $steps->isEmpty() ? $c['tracks'][$key]['steps'] : $steps->map(fn ($s) => [
+                'steps' => $steps->map(fn ($s) => [
                     'label' => $s->label,
                     'note' => (string) $s->summary,
                     'url' => $s->article?->isPublished() ? $s->article->url() : null,
@@ -474,7 +477,7 @@ class Builder
         return match (true) {
             $end && ($start->lt($this->now->startOfDay()) || $start->diffInDays($end) >= 6) => 'Until '.$end->format('j M'),
             $end && ! $end->isSameDay($start) => $start->format('D').'–'.$end->format('D'),
-            default => trim($start->format('D').' '.$this->clock($start)),
+            default => trim($start->format('D').' '.$this->clock($start, allDay: $e->isAllDay())),
         };
     }
 
@@ -498,10 +501,10 @@ class Builder
         return collect([$e->whereLabel(), $e->area?->name])->filter()->unique()->implode(' · ');
     }
 
-    /** "7pm" / "7:30pm"; empty for midnight, which means "no time given". */
-    private function clock(CarbonImmutable $t, ?string $format = null): string
+    /** "7pm" / "7:30pm"; empty when the event is date-only. Midnight is a real time unless $allDay. */
+    private function clock(CarbonImmutable $t, ?string $format = null, bool $allDay = false): string
     {
-        if ($t->hour === 0 && $t->minute === 0) {
+        if ($allDay) {
             return '';
         }
 
@@ -520,6 +523,16 @@ class Builder
     {
         $visit = count($tracks['visit']['steps'] ?? []);
         $move = count($tracks['move']['steps'] ?? []);
+
+        if ($visit === 0 && $move === 0) {
+            return 'Checklists for your first week are on the way.';
+        }
+        if ($move === 0) {
+            return $this->stepsPhrase($visit)." if you're visiting, in order.";
+        }
+        if ($visit === 0) {
+            return $this->stepsPhrase($move)." if you're moving here, in order.";
+        }
         if ($visit === $move) {
             return 'Pick your track. '.$this->stepsPhrase($visit).', in order.';
         }
