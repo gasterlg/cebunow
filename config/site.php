@@ -46,6 +46,17 @@ return [
         'script' => env('SITE_ADS_SCRIPT'),
     ],
 
+    'newsletter' => [
+        'from' => [
+            'address' => env('NEWSLETTER_FROM_ADDRESS', 'hello@news.cebunow.com'),
+            'name' => env('NEWSLETTER_FROM_NAME', env('SITE_NAME', 'Cebu Now')),
+        ],
+        'reply_to' => [
+            'address' => env('NEWSLETTER_REPLY_TO', 'admin@cebunow.com'),
+            'name' => env('NEWSLETTER_REPLY_TO_NAME', env('SITE_NAME', 'Cebu Now')),
+        ],
+    ],
+
     'stale_days' => [
         'venue' => 90,
         'event' => 14,

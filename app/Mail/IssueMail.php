@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\NewsletterIssue;
 use App\Models\Subscriber;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
@@ -20,7 +21,13 @@ class IssueMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: ($this->test ? '[TEST] ' : '').$this->issue->subject);
+        return new Envelope(
+            from: new Address(config('site.newsletter.from.address'), config('site.newsletter.from.name')),
+            replyTo: [
+                new Address(config('site.newsletter.reply_to.address'), config('site.newsletter.reply_to.name')),
+            ],
+            subject: ($this->test ? '[TEST] ' : '').$this->issue->subject,
+        );
     }
 
     public function headers(): Headers
